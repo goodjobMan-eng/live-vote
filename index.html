@@ -237,7 +237,7 @@ function home(msg) {
       <button class="choice" id="goVote"><b class="disp">관객 · 투표하기</b><span class="muted">선생님이 알려 준 방 번호 4자리로 입장</span></button>
       <button class="choice" id="goDemo"><b class="disp">설정 없이 체험하기</b><span class="muted">이 브라우저 안에서만 동작 · 화면 옆 휴대폰으로 투표</span></button>
     </div>
-    <p class="muted small">학생은 이름이나 연락처를 입력하지 않아요. 한 기기(브라우저)에서 한 표만 셉니다.</p>
+    <p class="muted small">학생은 이름이나 연락처를 입력하지 않아요. 한 기기(브라우저)를 관객 한 명으로 셉니다.</p>
   </div>`;
   $('#goHost').onclick = () => savedCfg() ? startHost('fb', savedCfg()) : settings();
   $('#goVote').onclick = () => { const c = savedCfg(); if (c) return voterPage('fb', c, ''); if (/"rooms"/.test(LS.get('live-vote-demo-v1') || '')) return voterPage('demo', null, ''); home('이 기기에는 연결 설정이 없어요. 선생님이 보여 주는 QR이나 입장 링크로 들어와 주세요.'); };
