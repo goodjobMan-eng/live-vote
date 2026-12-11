@@ -606,6 +606,8 @@ function tvView(code, onBack) {
     if (target > last && st.phase === 'live') { pop(target - last); if (armed) { counterStart(); counterLevel(.5); clearTimeout(burstT); burstT = setTimeout(counterStop, 380); } }
     last = target;
     cancelAnimationFrame(raf);
+    if (document.hidden) { shown = target; return render(); }
+    render();
     const from = shown, t0 = performance.now();
     const step = now => { const k = Math.min(1, (now - t0) / 450); shown = from + (target - from) * k; render(); if (k < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
