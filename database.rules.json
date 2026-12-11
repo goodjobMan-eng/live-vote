@@ -13,7 +13,7 @@
         "state": {
           ".read": "auth != null",
           ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid",
-          ".validate": "newData.hasChildren(['title', 'candidates', 'phase', 'roundKey']) && newData.child('candidates').numChildren() >= 2 && newData.child('candidates').numChildren() <= 8"
+          ".validate": "newData.hasChildren(['title', 'candidates', 'phase', 'roundKey']) && newData.child('candidates').numChildren() >= 2 && newData.child('candidates').numChildren() <= 20 && (!newData.child('perVoter').exists() || (newData.child('perVoter').isNumber() && newData.child('perVoter').val() >= 1 && newData.child('perVoter').val() <= 5))"
         },
         "votes": {
           ".read": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid",
@@ -22,7 +22,10 @@
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
               ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('state/phase').val() === 'open' && root.child('rooms').child($code).child('state/roundKey').val() === $round",
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < root.child('rooms').child($code).child('state/candidates').numChildren()"
+              ".validate": "newData.numChildren() >= 1 && newData.numChildren() <= root.child('rooms').child($code).child('state/perVoter').val()",
+              "$k": {
+                ".validate": "$k.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < root.child('rooms').child($code).child('state/candidates').numChildren()"
+              }
             }
           }
         }
