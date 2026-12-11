@@ -188,11 +188,27 @@ function fbBackend(cfg) {
 }
 
 /* ---------- 설정 ---------- */
+function fbHint(e) {
+  const m = String(e && (e.code || e.message) || e);
+  if (/operation-not-allowed|admin-restricted/.test(m)) return '익명 로그인이 꺼져 있어요. Firebase 콘솔 → Authentication → 로그인 방법에서 「익명」을 사용 설정해 주세요.';
+  if (/configuration-not-found/.test(m)) return 'Authentication이 아직 시작되지 않았어요. Firebase 콘솔 → Authentication → 시작하기를 누른 뒤 「익명」을 켜 주세요.';
+  if (/permission[_ -]denied/i.test(m)) return '데이터베이스 규칙이 막고 있어요. Realtime Database → 규칙 탭에 database.rules.json 내용을 붙여 넣고 게시해 주세요.';
+  if (/unauthorized-domain/.test(m)) return '이 주소가 승인되지 않았어요. Authentication → 설정 → 승인된 도메인에 ' + location.hostname + ' 을 추가해 주세요.';
+  return '연결하지 못했어요: ' + m;
+}
 function parseCfg(txt) {
   txt = (txt || '').trim(); let o = null;
   try { o = JSON.parse(txt); } catch (e) { o = {}; for (const m of txt.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g)) o[m[1]] = m[2]; }
-  if (!o || !o.apiKey || !o.databaseURL || !o.projectId) return null;
-  return { apiKey: o.apiKey, authDomain: o.authDomain || o.projectId + '.firebaseapp.com', databaseURL: o.databaseURL, projectId: o.projectId, appId: o.appId || '' };
+  if (!o || !o.apiKey || !o.projectId) return null;
+  return { apiKey: o.apiKey, authDomain: o.authDomain || o.projectId + '.firebaseapp.com', databaseURL: (o.databaseURL || '').replace(/\/+$/, ''), projectId: o.projectId, appId: o.appId || '' };
+}
+async function findDbUrl(pid) {
+  const hosts = ['firebaseio.com', 'asia-southeast1.firebasedatabase.app', 'europe-west1.firebasedatabase.app'];
+  for (const h of hosts) {
+    const u = 'https://' + pid + '-default-rtdb.' + h;
+    try { const r = await fetch(u + '/.json?shallow=true', { cache: 'no-store' }); if ([200, 401, 403].includes(r.status)) return u; } catch (e) {}
+  }
+  return '';
 }
 const b64e = o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = s => { try { return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; } };
@@ -264,7 +280,16 @@ function settings(err) {
       </ol></div>
   </div>`;
   $('#back').onclick = () => home();
-  $('#save').onclick = () => { const c = parseCfg($('#cfg').value); if (!c) return settings('apiKey, databaseURL, projectId가 모두 있어야 해요.'); LS.set('lv-fb-config', JSON.stringify(c)); startHost('fb', c); };
+  $('#save').onclick = async () => {
+    const raw = $('#cfg').value, c = parseCfg(raw);
+    if (!c) return settings('apiKey와 projectId가 보이지 않아요. firebaseConfig 전체를 붙여 넣어 주세요.');
+    if (!c.databaseURL) {
+      $('#save').disabled = true; $('#save').textContent = '데이터베이스 주소 찾는 중…';
+      c.databaseURL = await findDbUrl(c.projectId);
+      if (!c.databaseURL) { settings('이 프로젝트에서 Realtime Database를 찾지 못했어요. Firebase 콘솔 → Build → Realtime Database → 데이터베이스 만들기를 먼저 해 주세요. 만든 뒤 화면 위쪽의 https://… 주소를 databaseURL로 넣어도 됩니다.'); $('#cfg').value = raw; return; }
+    }
+    LS.set('lv-fb-config', JSON.stringify(c)); startHost('fb', c);
+  };
   const cl = $('#clear'); if (cl) cl.onclick = () => { LS.del('lv-fb-config'); settings(); };
 }
 
@@ -311,7 +336,7 @@ const picksOf = x => Array.isArray(x) ? x.filter(v => typeof v === 'number') : (
 /* ---------- 선생님: 무대 ---------- */
 async function startHost(kind, cfg) {
   app.innerHTML = '<div class="wrap big">연결 중…</div>';
-  try { await useBackend(kind, cfg); } catch (e) { return kind === 'fb' ? settings('연결하지 못했어요: ' + (e.message || e)) : home(String(e)); }
+  try { await useBackend(kind, cfg); } catch (e) { return kind === 'fb' ? settings(fbHint(e)) : home(String(e)); }
   const last = JSON.parse(LS.get('lv-host-room-' + B.mode) || 'null');
   if (last && last.uid === B.uid) {
     const st = await new Promise(r => { const u = B.on('rooms/' + last.code + '/state', v => { setTimeout(() => u()); r(v); }); });
@@ -319,9 +344,11 @@ async function startHost(kind, cfg) {
   }
   setupForm(null, async r => {
     let code;
-    for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (await B.claim(c, { host: B.uid, createdAt: B.now() })) { code = c; break; } }
-    if (!code) return home('방 번호를 만들지 못했어요. 다시 시도해 주세요.');
-    await B.set('rooms/' + code + '/state', { ...r, round: 1, roundKey: 'r1', phase: 'ready', endsAt: 0 });
+    try {
+      for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (await B.claim(c, { host: B.uid, createdAt: B.now() })) { code = c; break; } }
+      if (!code) return home('방 번호를 만들지 못했어요. 다시 시도해 주세요.');
+      await B.set('rooms/' + code + '/state', { ...r, round: 1, roundKey: 'r1', phase: 'ready', endsAt: 0 });
+    } catch (e) { return B.mode === 'fb' ? settings(fbHint(e)) : home(String(e)); }
     LS.set('lv-host-room-' + B.mode, JSON.stringify({ code, uid: B.uid }));
     stage(code, cfg);
   });
