@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>실시간 관객 투표</title>
+<meta name="claude:search" content="쇼미더머니처럼 무대 화면에 후보를 띄우고 관객이 휴대폰으로 실시간 투표하는 교실용 앱. 선생님은 방을 만들고 QR로 학생을 입장시키며, 투표 시작·마감 후 득표를 상금 게이지로 극적으로 공개합니다. 검은 무대에 금빛 돈다발 기둥이 올라가는 모습입니다. 실시간 투표, 관객 평가, 공연 투표, 라이브 폴.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: 힙합 경연 무대, 크고 시끄럽게
+   IDEA 쇼미더머니 공연장 — 검은 무대, 스포트라이트, 금빛 상금 전광판
+   PICTURE 후보마다 돈다발이 쌓이는 세로 게이지, 공개 순간 카운트업
+   COLOUR 무대 검정 #0b0b0d, 금 #ffd23f, 빨강 #e4002b, 흰 글씨
+   TYPE Black Han Sans + Noto Sans KR
+   LAYOUT 무대 화면은 게이지 전체 폭, 위에 코드·상태, 아래 조작판 / 폰은 세로 버튼 */
+:root{color-scheme:dark;--bg:#0b0b0d;--panel:#17171b;--line:#2c2c33;--ink:#f6f3ea;--dim:#a9a59a;--gold:#ffd23f;--gold2:#c99a00;--red:#e4002b;--green:#19c37d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.05}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-block:clamp(20px,4vw,48px);max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;white-space:nowrap}
+.btn:hover{border-color:var(--gold)}
+.btn:active{transform:translateY(1px)}
+.btn.gold{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+input,select,textarea{background:#0f0f12;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;width:100%}
+textarea{min-height:150px;font-family:ui-monospace,monospace;font-size:14px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.muted{color:var(--dim)}
+.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.stagebg{background:radial-gradient(60% 50% at 20% 0%,#3a2e0a 0%,transparent 70%),radial-gradient(50% 45% at 85% 5%,#3b0710 0%,transparent 70%),var(--bg)}
+/* home */
+.hero{display:grid;gap:28px;min-height:100%;align-content:center}
+.hero h1{font-size:clamp(44px,8vw,92px);margin:0;color:var(--gold)}
+.hero h1 span{display:block;color:var(--ink);font-size:.5em}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.choice{text-align:left;padding:24px;border-radius:18px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;gap:6px}
+.choice:hover{border-color:var(--gold)}
+.choice b{font-size:24px}
+.choice.main{background:var(--gold);color:#111;border-color:var(--gold)}
+.choice.main .muted{color:#3b3200}
+/* setup */
+.cands{display:grid;gap:8px}
+.cand{display:grid;grid-template-columns:36px minmax(0,1fr) 48px;gap:8px;align-items:center}
+.cand .no{font-family:"Black Han Sans";color:var(--gold);font-size:22px;text-align:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.switch{display:flex;gap:10px;align-items:center;font-weight:400;margin:10px 0;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--gold)}
+/* stage */
+.stage{min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.top h2{margin:0;font-size:clamp(30px,4.6vw,56px)}
+.status{display:inline-flex;gap:10px;align-items:center;margin-top:8px;font-weight:700}
+.pill{padding:4px 14px;border-radius:99px;background:#26262c;font-size:15px}
+.pill.open{background:var(--red);animation:pulse 1.2s infinite}
+.pill.reveal{background:var(--gold);color:#111}
+@keyframes pulse{50%{opacity:.6}}
+.join{display:flex;gap:14px;align-items:center;background:#fff;color:#111;border-radius:16px;padding:10px 14px}
+.join .code{font-family:"Black Han Sans";font-size:clamp(34px,4vw,54px);letter-spacing:.06em;line-height:1}
+.join .qr{width:96px;height:96px}
+.join .qr img,.join .qr canvas{width:96px!important;height:96px!important}
+.board{display:grid;gap:clamp(8px,2vw,24px);align-items:end;padding-block:52px 0;min-height:360px}
+#main{min-height:calc(100svh - 2*clamp(20px,4vw,48px))}
+.col{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:340px;text-align:center}
+.amt{position:relative;font-family:"Black Han Sans";font-size:clamp(20px,3vw,40px);color:var(--gold);white-space:nowrap;min-height:1.2em}
+.amt small{display:block;font-family:"Noto Sans KR";font-size:14px;color:var(--dim)}
+.tube{position:relative;border-radius:14px 14px 0 0;background:#141418;border:1px solid var(--line);border-bottom:0;overflow:hidden;margin-top:8px}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:repeating-linear-gradient(0deg,#2f8f4e 0 10px,#3fae62 10px 12px,#7fdc93 12px 13px,#2f8f4e 13px 22px);border-top:4px solid var(--gold);transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 18%,rgba(255,255,255,.18) 18% 22%,transparent 22% 78%,rgba(0,0,0,.25) 78% 82%,transparent 82%)}
+.curtain{position:absolute;inset:0;display:grid;place-items:center;font-family:"Black Han Sans";font-size:clamp(40px,6vw,80px);color:#3a3a42;background:repeating-linear-gradient(90deg,#1b1b20 0 14px,#16161a 14px 28px)}
+.plate{background:#202026;border:1px solid var(--line);border-radius:0 0 14px 14px;padding:12px 6px}
+.plate .nm{font-family:"Black Han Sans";font-size:clamp(18px,2.4vw,32px);line-height:1.1;overflow-wrap:anywhere}
+.plate .no{color:var(--gold);font-weight:900;font-size:14px}
+.col.win .tube{border-color:var(--gold);box-shadow:0 0 40px rgba(255,210,63,.45)}
+.col.win .plate{background:var(--gold);color:#111}
+.col.win .plate .no{color:#111}
+.crown{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-family:"Black Han Sans";color:var(--red);background:var(--gold);padding:2px 12px;border-radius:8px;font-size:18px;margin-bottom:6px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:18px;border-top:1px solid var(--line);margin-top:18px}
+.controls .spacer{flex:1}
+.count{font-weight:700}
+.count b{font-family:"Black Han Sans";color:var(--gold);font-size:28px;font-weight:400}
+.timer{font-family:"Black Han Sans";font-size:clamp(28px,4vw,48px);color:var(--red)}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:1100px){.split.demo{grid-template-columns:minmax(0,1fr) 340px}}
+.phone{border:10px solid #222;border-radius:36px;background:var(--bg);min-height:600px;overflow:hidden;align-self:start}
+.phone .bar{text-align:center;font-size:13px;color:var(--dim);padding:8px;border-bottom:1px solid var(--line)}
+.demonote{background:#1f1a05;border:1px solid #5a4700;border-radius:12px;padding:10px 14px;font-size:14px}
+/* voter */
+.voter{padding:20px 16px 32px;display:grid;gap:14px;max-width:560px;margin:0 auto}
+.voter h3{margin:0;font-size:30px;color:var(--gold)}
+.vbtn{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:74px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--panel);cursor:pointer;text-align:left}
+.vbtn .n{font-family:"Black Han Sans";font-size:26px;color:var(--gold)}
+.vbtn .t{font-family:"Black Han Sans";font-size:24px;overflow-wrap:anywhere}
+.vbtn.on{border-color:var(--gold);background:var(--gold);color:#111}
+.vbtn.on .n{color:var(--red)}
+.big{font-family:"Black Han Sans";font-size:40px;text-align:center;padding:40px 0 10px}
+.codein{font-family:"Black Han Sans";font-size:44px;text-align:center;letter-spacing:.3em}
+[hidden]{display:none!important}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.err{color:#ff8a8a}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.join{justify-self:start}.board{min-height:300px}.col{min-height:280px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}.pill.open{animation:none}}
+</style>
+
+<div id="app" class="stagebg" style="min-height:100%"></div>
+<canvas id="fx"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const app = $('#app');
+const FB_VER = '10.12.2';
+const won = n => { if (n <= 0) return '0원'; const eok = Math.floor(n / 1e8), man = Math.round((n % 1e8) / 1e4); return (eok ? eok + '억 ' : '') + (man ? man.toLocaleString() + '만' : '') + ' 원'; };
+
+/* ---------- 저장소: 체험(같은 브라우저) ---------- */
+function demoBackend() {
+  const KEY = 'live-vote-demo-v1';
+  let mem = null;
+  const load = () => { try { return JSON.parse(LS.get(KEY) || '{}'); } catch (e) { return {}; } };
+  let db = load();
+  const subs = new Set();
+  let ch = null; try { ch = new BroadcastChannel('live-vote-demo'); ch.onmessage = () => { db = load(); fire(); }; } catch (e) {}
+  addEventListener('storage', e => { if (e.key === KEY) { db = load(); fire(); } });
+  const pathGet = p => p.split('/').filter(Boolean).reduce((o, k) => (o == null ? undefined : o[k]), db);
+  const pathSet = (p, v) => { const ks = p.split('/').filter(Boolean); let o = db; ks.slice(0, -1).forEach(k => { if (typeof o[k] !== 'object' || o[k] === null) o[k] = {}; o = o[k]; }); if (v === null) delete o[ks.at(-1)]; else o[ks.at(-1)] = JSON.parse(JSON.stringify(v)); };
+  const save = () => { LS.set(KEY, JSON.stringify(db)); try { ch && ch.postMessage(1); } catch (e) {} fire(); };
+  function fire() { subs.forEach(s => s.cb(pathGet(s.p) ?? null)); }
+  let uid = null; try { uid = sessionStorage.getItem('lv-demo-uid'); } catch (e) {}
+  if (!uid) { uid = 'd' + Math.random().toString(36).slice(2, 9); try { sessionStorage.setItem('lv-demo-uid', uid); } catch (e) {} }
+  return {
+    mode: 'demo', uid, offset: 0,
+    init: async () => {},
+    on(p, cb) { const s = { p, cb }; subs.add(s); setTimeout(() => cb(pathGet(p) ?? null)); return () => subs.delete(s); },
+    async set(p, v) { pathSet(p, v); save(); },
+    async claim(code, meta) { if (pathGet('rooms/' + code + '/meta')) return false; pathSet('rooms/' + code + '/meta', meta); save(); return true; },
+    now: () => Date.now()
+  };
+}
+
+/* ---------- 저장소: Firebase 실시간 DB ---------- */
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('스크립트를 불러오지 못했어요: ' + src)); document.head.appendChild(s); }); }
+function fbBackend(cfg) {
+  let db, offset = 0;
+  const B = {
+    mode: 'fb', uid: null,
+    async init() {
+      const base = 'https://cdn.jsdelivr.net/npm/firebase@' + FB_VER + '/';
+      if (!window.firebase) { await loadScript(base + 'firebase-app-compat.js'); }
+      await loadScript(base + 'firebase-auth-compat.js'); await loadScript(base + 'firebase-database-compat.js');
+      const fa = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+      const cred = await fa.auth().signInAnonymously();
+      B.uid = cred.user.uid; db = fa.database();
+      db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+    },
+    on(p, cb) { const r = db.ref(p); const h = s => cb(s.val()); r.on('value', h, () => cb(null)); return () => r.off('value', h); },
+    set: (p, v) => db.ref(p).set(v),
+    async claim(code, meta) { const r = await db.ref('rooms/' + code + '/meta').transaction(cur => cur === null ? meta : undefined); return r.committed; },
+    now: () => Date.now() + offset
+  };
+  return B;
+}
+
+/* ---------- 설정 ---------- */
+function parseCfg(txt) {
+  txt = (txt || '').trim(); let o = null;
+  try { o = JSON.parse(txt); } catch (e) { o = {}; for (const m of txt.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g)) o[m[1]] = m[2]; }
+  if (!o || !o.apiKey || !o.databaseURL || !o.projectId) return null;
+  return { apiKey: o.apiKey, authDomain: o.authDomain || o.projectId + '.firebaseapp.com', databaseURL: o.databaseURL, projectId: o.projectId, appId: o.appId || '' };
+}
+const b64e = o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => { try { return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; } };
+const savedCfg = () => { try { return JSON.parse(LS.get('lv-fb-config') || 'null'); } catch (e) { return null; } };
+
+let B = null;
+async function useBackend(kind, cfg) { B = kind === 'demo' ? demoBackend() : fbBackend(cfg); await B.init(); return B; }
+
+/* ---------- 효과: 색종이 + 소리 ---------- */
+const fx = $('#fx'), fctx = fx.getContext('2d'); let parts = [], fxOn = false;
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  fx.width = innerWidth; fx.height = innerHeight;
+  const cols = ['#ffd23f', '#e4002b', '#ffffff', '#3fae62'];
+  for (let i = 0; i < 220; i++) parts.push({ x: Math.random() * fx.width, y: -20 - Math.random() * fx.height * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, c: cols[i % 4], w: 6 + Math.random() * 8, a: Math.random() * 6 });
+  if (!fxOn) { fxOn = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  fctx.clearRect(0, 0, fx.width, fx.height);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += .1; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.a); fctx.fillStyle = p.c; fctx.fillRect(-p.w / 2, -3, p.w, 6); fctx.restore(); });
+  parts = parts.filter(p => p.y < fx.height + 30);
+  if (parts.length) requestAnimationFrame(tick); else { fxOn = false; fctx.clearRect(0, 0, fx.width, fx.height); }
+}
+let actx = null, soundOn = LS.get('lv-sound') !== 'off';
+function drumroll(sec) {
+  if (!soundOn) return; try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
+    const buf = actx.createBuffer(1, actx.sampleRate * .05, actx.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    for (let t = 0; t < sec; t += .045) { const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = buf; g.gain.value = .15 + .5 * (t / sec); s.connect(g).connect(actx.destination); s.start(t0 + t); }
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(110, t0 + sec); o.frequency.exponentialRampToValueAtTime(40, t0 + sec + .6); g.gain.setValueAtTime(.9, t0 + sec); g.gain.exponentialRampToValueAtTime(.001, t0 + sec + 1.2); o.connect(g).connect(actx.destination); o.start(t0 + sec); o.stop(t0 + sec + 1.3);
+  } catch (e) {}
+}
+
+/* ---------- 홈 ---------- */
+function home(msg) {
+  const cfg = savedCfg();
+  app.innerHTML = `<div class="wrap hero">
+    <h1 class="disp">실시간 관객 투표<span>무대 위 후보에게 지금 바로 한 표</span></h1>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <div class="choices">
+      <button class="choice main" id="goHost"><b class="disp">선생님 · 무대 열기</b><span class="muted">${cfg ? '저장된 Firebase 연결 사용 · ' + esc(cfg.projectId) : 'Firebase 연결이 처음 한 번 필요해요'}</span></button>
+      <button class="choice" id="goVote"><b class="disp">관객 · 투표하기</b><span class="muted">선생님이 알려 준 방 번호 4자리로 입장</span></button>
+      <button class="choice" id="goDemo"><b class="disp">설정 없이 체험하기</b><span class="muted">이 브라우저 안에서만 동작 · 화면 옆 휴대폰으로 투표</span></button>
+    </div>
+    <p class="muted small">학생은 이름이나 연락처를 입력하지 않아요. 한 기기(브라우저)에서 한 표만 셉니다.</p>
+  </div>`;
+  $('#goHost').onclick = () => savedCfg() ? startHost('fb', savedCfg()) : settings();
+  $('#goVote').onclick = () => { const c = savedCfg(); if (c) return voterPage('fb', c, ''); if (/"rooms"/.test(LS.get('live-vote-demo-v1') || '')) return voterPage('demo', null, ''); home('이 기기에는 연결 설정이 없어요. 선생님이 보여 주는 QR이나 입장 링크로 들어와 주세요.'); };
+  $('#goDemo').onclick = () => startHost('demo');
+}
+
+function settings(err) {
+  const cfg = savedCfg();
+  app.innerHTML = `<div class="wrap" style="max-width:820px">
+    <button class="btn" id="back">← 처음으로</button>
+    <h2 class="disp" style="font-size:40px;color:var(--gold);margin:20px 0 6px">Firebase 연결 설정</h2>
+    <p class="muted">처음 한 번만 하면 됩니다. Firebase 콘솔 → 프로젝트 설정 → 내 앱의 <b>firebaseConfig</b>를 그대로 붙여 넣으세요. 공개해도 되는 웹 설정이며, 서비스 계정 키는 넣지 마세요.</p>
+    <label for="cfg">firebaseConfig</label>
+    <textarea id="cfg" placeholder='{ "apiKey": "...", "authDomain": "...", "databaseURL": "https://...firebasedatabase.app", "projectId": "...", "appId": "..." }'>${cfg ? esc(JSON.stringify(cfg, null, 2)) : ''}</textarea>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn gold" id="save">저장하고 무대 열기</button>${cfg ? '<button class="btn" id="clear">설정 지우기</button>' : ''}</div>
+    <div class="card" style="margin-top:24px"><b>준비 순서 (약 10분)</b>
+      <ol class="small" style="margin:10px 0 0;padding-left:20px;line-height:1.8">
+        <li>console.firebase.google.com에서 프로젝트 만들기 (무료 Spark 요금제)</li>
+        <li>Authentication → 로그인 방법 → <b>익명</b> 사용 설정</li>
+        <li>Realtime Database 만들기 → 규칙 탭에 함께 드린 <b>database.rules.json</b> 붙여 넣고 게시</li>
+        <li>프로젝트 설정 → 웹 앱 추가(&lt;/&gt;) → firebaseConfig 복사 → 위에 붙여 넣기</li>
+        <li>databaseURL이 보이지 않으면 Realtime Database 화면 위쪽 주소를 직접 넣어 주세요</li>
+      </ol></div>
+  </div>`;
+  $('#back').onclick = () => home();
+  $('#save').onclick = () => { const c = parseCfg($('#cfg').value); if (!c) return settings('apiKey, databaseURL, projectId가 모두 있어야 해요.'); LS.set('lv-fb-config', JSON.stringify(c)); startHost('fb', c); };
+  const cl = $('#clear'); if (cl) cl.onclick = () => { LS.del('lv-fb-config'); settings(); };
+}
+
+/* ---------- 선생님: 후보 입력 ---------- */
+const defaultRound = () => ({ title: '1라운드 공연', candidates: ['1팀', '2팀', '3팀'], live: false, money: true, unit: 1000000 });
+function setupForm(prev, onDone, onCancel) {
+  const d = prev || defaultRound();
+  let names = [...d.candidates];
+  const draw = () => {
+    app.innerHTML = `<div class="wrap" style="max-width:980px">
+      ${onCancel ? '<button class="btn" id="cancel">← 무대로</button>' : '<button class="btn" id="cancel">← 처음으로</button>'}
+      <h2 class="disp" style="font-size:clamp(32px,5vw,48px);color:var(--gold);margin:18px 0">${prev ? '다음 라운드 준비' : '무대 만들기'}</h2>
+      <div class="grid2">
+        <div class="card"><label for="title" style="margin-top:0">라운드 이름</label><input id="title" value="${esc(d.title)}" maxlength="30">
+          <label>후보 (2~8팀)</label><div class="cands">${names.map((n, i) => `<div class="cand"><span class="no">${i + 1}</span><input id="n${i}" value="${esc(n)}" maxlength="16" aria-label="${i + 1}번 후보"><button class="btn" data-del="${i}" aria-label="삭제" ${names.length <= 2 ? 'disabled' : ''}>−</button></div>`).join('')}</div>
+          <button class="btn" id="add" style="margin-top:10px" ${names.length >= 8 ? 'disabled' : ''}>+ 후보 추가</button></div>
+        <div class="card"><label style="margin-top:0">보여 주는 방식</label>
+          <label class="switch"><input type="checkbox" id="money" ${d.money ? 'checked' : ''}> 득표를 상금처럼 보여 주기</label>
+          <div class="row"><span class="muted small">1표 =</span><select id="unit" style="width:auto">${[[100000, '10만 원'], [1000000, '100만 원'], [10000000, '1,000만 원']].map(([v, t]) => `<option value="${v}" ${+d.unit === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <label class="switch"><input type="checkbox" id="live" ${d.live ? 'checked' : ''}> 투표 중에도 게이지 실시간 공개</label>
+          <p class="muted small">끄면 투표 중엔 참여 인원만 보이고, 「결과 공개」를 눌렀을 때 한꺼번에 올라갑니다.</p>
+          <button class="btn gold" id="ok" style="width:100%;margin-top:12px">${prev ? '이 후보로 다음 라운드' : '방 만들기'}</button><p class="err small" id="msg"></p></div>
+      </div></div>`;
+    const grab = () => { names = names.map((_, i) => $('#n' + i).value); d.title = $('#title').value; d.money = $('#money').checked; d.live = $('#live').checked; d.unit = +$('#unit').value; };
+    app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { grab(); names.splice(+b.dataset.del, 1); draw(); });
+    $('#add').onclick = () => { grab(); names.push((names.length + 1) + '팀'); draw(); setTimeout(() => $('#n' + (names.length - 1)).select()); };
+    $('#cancel').onclick = () => onCancel ? onCancel() : home();
+    $('#ok').onclick = () => { grab(); const c = names.map(s => s.trim()).filter(Boolean); if (c.length < 2) return $('#msg').textContent = '후보가 두 팀 이상 필요해요.'; onDone({ title: d.title.trim() || '라운드', candidates: c, live: d.live, money: d.money, unit: d.unit }); };
+  };
+  draw();
+}
+
+/* ---------- 선생님: 무대 ---------- */
+async function startHost(kind, cfg) {
+  app.innerHTML = '<div class="wrap big">연결 중…</div>';
+  try { await useBackend(kind, cfg); } catch (e) { return kind === 'fb' ? settings('연결하지 못했어요: ' + (e.message || e)) : home(String(e)); }
+  const last = JSON.parse(LS.get('lv-host-room-' + B.mode) || 'null');
+  if (last && last.uid === B.uid) {
+    const st = await new Promise(r => { const u = B.on('rooms/' + last.code + '/state', v => { setTimeout(() => u()); r(v); }); });
+    if (st) return stage(last.code, cfg);
+  }
+  setupForm(null, async r => {
+    let code;
+    for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (await B.claim(c, { host: B.uid, createdAt: B.now() })) { code = c; break; } }
+    if (!code) return home('방 번호를 만들지 못했어요. 다시 시도해 주세요.');
+    await B.set('rooms/' + code + '/state', { ...r, round: 1, roundKey: 'r1', phase: 'ready', endsAt: 0 });
+    LS.set('lv-host-room-' + B.mode, JSON.stringify({ code, uid: B.uid }));
+    stage(code, cfg);
+  });
+}
+
+function stage(code, cfg) {
+  const base = 'rooms/' + code;
+  let st = null, votes = {}, unVotes = null, shown = [], revealedKey = '', timerIv = null, animRaf = 0, animating = false, winSet = [], unState = null, unPhone = null;
+  const off = () => { unState && unState(); unVotes && unVotes(); unPhone && unPhone(); clearInterval(timerIv); cancelAnimationFrame(animRaf); };
+  const demo = B.mode === 'demo';
+  const link = (cfg && /^https?:/.test(location.protocol)) ? location.origin + location.pathname + '?room=' + code + '&cfg=' + b64e(cfg) : '';
+  app.innerHTML = `<div class="wrap stage" style="max-width:1400px"><div class="split ${demo ? 'demo' : ''}"><div class="stage" id="main">
+    <div class="top"><div><h2 class="disp" id="title"></h2><div class="status"><span class="pill" id="phase"></span><span class="count" id="cnt"></span><span class="timer" id="tmr"></span></div></div>
+      <div class="join"><div><div class="small">방 번호</div><div class="code">${code}</div><div class="small">${demo ? '체험 모드' : '입장: QR 찍기'}</div></div>${link ? '<div class="qr" id="qr"></div>' : ''}</div></div>
+    <div class="board" id="board"></div>
+    <div class="controls" id="ctl"></div></div>
+    ${demo ? `<div><div class="demonote">체험 모드예요. 오른쪽 휴대폰이 관객 화면입니다. 이 페이지를 새 탭으로 하나 더 열어도 관객으로 들어갈 수 있어요.</div><div class="phone" style="margin-top:12px"><div class="bar">관객 휴대폰</div><div id="phone"></div></div></div>` : ''}
+  </div></div>`;
+  if (link && window.QRCode) try { new QRCode($('#qr'), { text: link, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.L }); } catch (e) {}
+  if (demo) unPhone = voterView($('#phone'), code, B.uid + '-phone');
+
+  const counts = () => { const n = (st?.candidates || []).map(() => 0); Object.values(votes || {}).forEach(v => { if (n[v] != null) n[v]++; }); return n; };
+  const total = () => Object.keys(votes || {}).length;
+
+  function drawBoard() {
+    const c = st.candidates; const b = $('#board');
+    b.style.gridTemplateColumns = `repeat(${c.length},minmax(0,1fr))`;
+    if (b.children.length !== c.length || b.dataset.k !== st.roundKey) {
+      b.dataset.k = st.roundKey; shown = c.map(() => 0);
+      b.innerHTML = c.map((n, i) => `<div class="col" id="col${i}"><div class="amt" id="amt${i}"></div><div class="tube"><div class="fill" id="fill${i}"></div><div class="curtain" id="cur${i}">?</div></div><div class="plate"><div class="no">${i + 1}번</div><div class="nm">${esc(n)}</div></div></div>`).join('');
+    }
+    paint();
+  }
+  function paint(vals) {
+    const n = vals || shown, max = Math.max(1, ...counts()), hide = !(st.phase === 'reveal' || (st.live && st.phase !== 'ready'));
+    st.candidates.forEach((_, i) => {
+      $('#cur' + i).hidden = !hide;
+      $('#fill' + i).style.height = hide ? '0%' : (n[i] / max * 92) + '%';
+      const v = Math.round(n[i]);
+      const w = st.phase === 'reveal' && !animating && winSet.includes(i);
+      $('#amt' + i).innerHTML = hide ? '' : (w ? '<div class="crown">WINNER</div>' : '') + (st.money ? esc(won(v * st.unit)) + `<small>${v}표</small>` : v + '표');
+      $('#col' + i).classList.toggle('win', w);
+    });
+  }
+  function reveal(animate) {
+    cancelAnimationFrame(animRaf);
+    const target = counts(), dur = animate ? 4000 : 0, t0 = performance.now(); animating = true; winSet = [];
+    $('#board').querySelectorAll('.fill').forEach(f => f.style.transition = 'none');
+    if (animate) drumroll(dur / 1000);
+    const step = now => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+      shown = target.map(t => t * e); paint(shown);
+      if (k < 1) animRaf = requestAnimationFrame(step);
+      else { animating = false; shown = target; $('#board').querySelectorAll('.fill').forEach(f => f.style.transition = ''); const m = Math.max(...target);
+        winSet = m > 0 ? target.map((t, i) => t === m ? i : -1).filter(i => i >= 0) : []; paint(shown); if (m > 0 && animate) confetti(); }
+    };
+    animRaf = requestAnimationFrame(step);
+  }
+
+  function drawTop() {
+    $('#title').textContent = st.title;
+    const P = { ready: ['투표 준비', ''], open: ['투표 중', 'open'], closed: ['투표 마감', ''], reveal: ['결과 공개', 'reveal'] }[st.phase];
+    const ph = $('#phase'); ph.textContent = P[0]; ph.className = 'pill ' + P[1];
+    $('#cnt').innerHTML = st.phase === 'ready' ? '' : `투표한 관객 <b>${total()}</b>명`;
+  }
+  function drawCtl() {
+    const p = st.phase;
+    $('#ctl').innerHTML = `
+      ${p === 'ready' ? `<select id="sec" style="width:auto" aria-label="제한 시간"><option value="0">시간 제한 없음</option><option value="30">30초</option><option value="60" selected>1분</option><option value="120">2분</option></select><button class="btn red" id="start">투표 시작</button><button class="btn" id="edit">후보 고치기</button>` : ''}
+      ${p === 'open' ? '<button class="btn red" id="close">투표 마감</button>' : ''}
+      ${p === 'closed' ? '<button class="btn gold" id="rev">결과 공개</button><button class="btn" id="reopen">투표 다시 열기</button>' : ''}
+      ${p === 'reveal' ? '<button class="btn" id="again">공개 다시 보기</button><button class="btn gold" id="next">다음 라운드</button>' : ''}
+      ${demo && p === 'open' ? '<button class="btn" id="sim">가상 관객 +10명</button>' : ''}
+      <span class="spacer"></span>
+      ${link ? '<button class="btn" id="copy">입장 링크 복사</button>' : ''}
+      <button class="btn" id="snd">소리 ${soundOn ? '켜짐' : '꺼짐'}</button>
+      <button class="btn" id="fs">전체화면</button>
+      <button class="btn" id="leave">새 방</button>`;
+    const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+    const S = patch => B.set(base + '/state', { ...st, ...patch });
+    on('start', () => { const s = +$('#sec').value; S({ phase: 'open', endsAt: s ? B.now() + s * 1000 : 0 }); });
+    on('close', () => S({ phase: 'closed', endsAt: 0 }));
+    on('reopen', () => S({ phase: 'open', endsAt: 0 }));
+    on('rev', () => { revealedKey = st.roundKey; S({ phase: 'reveal' }); reveal(true); });
+    on('again', () => reveal(true));
+    on('edit', () => off() || setupForm(st, r => B.set(base + '/state', { ...st, ...r }).then(() => stage(code, cfg)), () => stage(code, cfg)));
+    on('next', () => off() || setupForm({ ...st, title: (st.round + 1) + '라운드 공연' }, r => B.set(base + '/state', { ...r, round: st.round + 1, roundKey: 'r' + (st.round + 1), phase: 'ready', endsAt: 0 }).then(() => stage(code, cfg)), () => stage(code, cfg)));
+    on('sim', () => { st.candidates.forEach(() => {}); for (let i = 0; i < 10; i++) { const w = Math.random(); const idx = Math.min(st.candidates.length - 1, Math.floor(Math.pow(w, 1.6) * st.candidates.length)); B.set(base + '/votes/' + st.roundKey + '/sim' + Math.random().toString(36).slice(2, 8), idx); } });
+    on('copy', async () => { try { await navigator.clipboard.writeText(link); $('#copy').textContent = '복사됨'; } catch (e) { $('#copy').textContent = '복사 실패'; } });
+    on('snd', () => { soundOn = !soundOn; LS.set('lv-sound', soundOn ? 'on' : 'off'); drawCtl(); });
+    on('fs', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} });
+    on('leave', () => { off(); LS.del('lv-host-room-' + B.mode); startHost(B.mode, cfg); });
+  }
+
+  let lastPhase = '', lastKey = '';
+  unState = B.on(base + '/state', v => {
+    if (!v) { off(); return home('방이 사라졌어요.'); }
+    st = v;
+    if (st.roundKey !== lastKey) { lastKey = st.roundKey; unVotes && unVotes(); votes = {}; unVotes = B.on(base + '/votes/' + st.roundKey, vv => { votes = vv || {}; drawTop(); drawBoard(); if (st.phase === 'reveal') { if (!animating && shown.join() !== counts().join()) reveal(false); } else if (st.live) { shown = counts(); paint(); } }); }
+    drawTop(); drawBoard();
+    if (st.phase === 'reveal') { if (revealedKey !== st.roundKey) { revealedKey = st.roundKey; reveal(false); } } else if (st.live) { shown = counts(); paint(); }
+    if (st.phase !== lastPhase) { lastPhase = st.phase; drawCtl(); }
+  });
+  clearInterval(timerIv);
+  timerIv = setInterval(() => {
+    const t = $('#tmr'); if (!t) return clearInterval(timerIv);
+    if (st && st.phase === 'open' && st.endsAt) { const left = Math.max(0, Math.ceil((st.endsAt - B.now()) / 1000)); t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); if (left <= 0) B.set(base + '/state', { ...st, phase: 'closed', endsAt: 0 }); } else t.textContent = '';
+  }, 250);
+}
+
+/* ---------- 관객 ---------- */
+async function voterPage(kind, cfg, code) {
+  app.innerHTML = '<div class="voter"><div class="big">연결 중…</div></div>';
+  try { await useBackend(kind, cfg); } catch (e) { app.innerHTML = `<div class="voter"><h3 class="disp">연결하지 못했어요</h3><p class="muted">${esc(e.message || e)}</p><p>와이파이를 확인하고 새로고침해 주세요.</p></div>`; return; }
+  voterView(app, code, B.uid);
+}
+function voterView(root, code, uid) {
+  let un = [], st = null, mine = null, iv = 0;
+  const stop = () => { un.forEach(f => f()); un = []; clearInterval(iv); };
+  function askCode(msg) {
+    stop();
+    root.innerHTML = `<form class="voter" id="jf"><h3 class="disp">방 번호 입력</h3><p class="muted">무대 화면에 보이는 숫자 4자리</p><input class="codein" id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(code || '')}"><button class="btn gold" style="min-height:60px;font-size:20px">입장하기</button>${msg ? `<p class="err">${esc(msg)}</p>` : ''}</form>`;
+    root.querySelector('#jf').onsubmit = e => { e.preventDefault(); const c = root.querySelector('#code').value.trim(); if (/^\d{4}$/.test(c)) join(c); else askCode('숫자 4자리를 입력해 주세요.'); };
+  }
+  function join(c) {
+    stop(); code = c;
+    root.innerHTML = '<div class="voter"><div class="big">입장 중…</div></div>';
+    let keyOn = '';
+    un.push(B.on('rooms/' + c + '/state', v => {
+      if (!v) return askCode('그 번호의 방이 없어요.');
+      st = v;
+      if (keyOn !== st.roundKey) { keyOn = st.roundKey; mine = null; un.slice(1).forEach(f => f()); un = un.slice(0, 1); un.push(B.on('rooms/' + c + '/votes/' + st.roundKey + '/' + uid, x => { mine = (x === null || x === undefined) ? null : x; draw(); })); }
+      draw();
+    }));
+    clearInterval(iv); iv = setInterval(() => { const t = root.querySelector('#vt'); if (t && st && st.endsAt) { const l = Math.max(0, Math.ceil((st.endsAt - B.now()) / 1000)); t.textContent = l + '초 남음'; } }, 300);
+  }
+  function draw() {
+    if (!st) return;
+    const head = `<div class="row" style="justify-content:space-between"><span class="muted small">방 ${esc(code)}</span><span class="timer" id="vt" style="font-size:22px"></span></div><h3 class="disp">${esc(st.title)}</h3>`;
+    if (st.phase === 'open') {
+      root.innerHTML = `<div class="voter">${head}<p class="muted" style="margin:0">${mine === null ? '최고의 무대에 한 표!' : '투표 완료 · 마감 전까지 바꿀 수 있어요'}</p>
+        ${st.candidates.map((n, i) => `<button class="vbtn ${mine === i ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(n)}</span><span>${mine === i ? '내 선택' : ''}</span></button>`).join('')}<p class="err small" id="ve"></p></div>`;
+      root.querySelectorAll('.vbtn').forEach(b => b.onclick = () => { const i = +b.dataset.i; mine = i; draw(); B.set('rooms/' + code + '/votes/' + st.roundKey + '/' + uid, i).catch(() => { const e = root.querySelector('#ve'); if (e) e.textContent = '투표가 마감되었거나 저장하지 못했어요.'; }); });
+    } else {
+      const msg = { ready: '곧 투표가 시작됩니다', closed: '투표 마감!', reveal: '결과는 무대 화면에서!' }[st.phase];
+      const pick = mine !== null && st.candidates[mine] != null ? `<p class="muted" style="text-align:center">내 선택: <b style="color:var(--gold)">${mine + 1}번 ${esc(st.candidates[mine])}</b></p>` : '';
+      root.innerHTML = `<div class="voter">${head}<div class="big">${msg}</div>${pick}<p class="muted small" style="text-align:center">화면을 켜 둔 채 기다려 주세요.</p></div>`;
+    }
+  }
+  code ? join(code) : askCode();
+  return stop;
+}
+
+/* ---------- 시작 ---------- */
+const q = new URLSearchParams(location.search);
+if (q.get('room') || q.get('cfg')) {
+  const cfg = b64d(q.get('cfg') || '') || savedCfg();
+  if (cfg) { LS.set('lv-fb-config', JSON.stringify(cfg)); voterPage('fb', cfg, (q.get('room') || '').replace(/\D/g, '').slice(0, 4)); }
+  else home('입장 링크에 연결 설정이 없어요. 선생님께 QR을 다시 받아 주세요.');
+} else if (location.hash === '#demo-vote') {
+  voterPage('demo', null, '');
+} else home();
+}
+</script>
+
+</body>
+</html>
