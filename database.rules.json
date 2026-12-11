@@ -13,7 +13,7 @@
         "state": {
           ".read": "auth != null",
           ".write": "auth != null && root.child('rooms').child($code).child('meta/host').val() === auth.uid",
-          ".validate": "newData.hasChildren(['title', 'candidates', 'phase', 'roundKey', 'n', 'pk']) && newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 20 && newData.child('candidates').hasChild('1') && !newData.child('candidates').hasChild('20') && (!newData.child('perVoter').exists() || (newData.child('perVoter').isNumber() && newData.child('perVoter').val() >= 1 && newData.child('perVoter').val() <= 5))"
+          ".validate": "newData.hasChildren(['title', 'candidates', 'phase', 'roundKey', 'n', 'pk']) && newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 20 && newData.child('candidates').hasChild('1') && !newData.child('candidates').hasChild('20') && (!newData.child('perVoter').exists() || (newData.child('perVoter').isNumber() && newData.child('perVoter').val() >= 1 && newData.child('perVoter').val() <= 5)) && (!newData.child('method').exists() || newData.child('method').val().matches(/^(press|star|pick)$/))"
         },
         "board": {
           ".read": "auth != null",
@@ -26,7 +26,10 @@
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
               ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('state/phase').val() === 'live' && root.child('rooms').child($code).child('state/pk').val() === $pk",
-              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= root.child('rooms').child($code).child('state/perVoter').val() && (!data.exists() || newData.val() > data.val())"
+              ".validate": "((!root.child('rooms').child($code).child('state/method').exists() || root.child('rooms').child($code).child('state/method').val() === 'press') && newData.isNumber() && newData.val() >= 1 && newData.val() <= root.child('rooms').child($code).child('state/perVoter').val() && (!data.exists() || newData.val() > data.val())) || (root.child('rooms').child($code).child('state/method').val() === 'star' && newData.isNumber() && newData.val() >= 1 && newData.val() <= 5) || (root.child('rooms').child($code).child('state/method').val() === 'pick' && $pk === root.child('rooms').child($code).child('state/roundKey').val() + 'final' && newData.hasChild('0') && (root.child('rooms').child($code).child('state/pickN').val() >= 2 || !newData.hasChild('1')) && (root.child('rooms').child($code).child('state/pickN').val() >= 3 || !newData.hasChild('2')) && !newData.hasChild('3'))",
+              "$i": {
+                ".validate": "$i.matches(/^[0-2]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < root.child('rooms').child($code).child('state/n').val()"
+              }
             }
           }
         }
