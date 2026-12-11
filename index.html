@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
 <body>
-<title>실시간 관객 투표</title>
-<meta name="claude:search" content="쇼미더머니처럼 무대 화면에 후보를 띄우고 관객이 휴대폰으로 실시간 투표하는 교실용 앱. 선생님은 방을 만들고 QR로 학생을 입장시키며, 투표 시작·마감 후 득표를 상금 게이지로 극적으로 공개합니다. 검은 무대에 금빛 돈다발 기둥이 올라가는 모습입니다. 실시간 투표, 관객 평가, 공연 투표, 라이브 폴.">
+<title>쇼 미 더 어머니</title>
+<meta name="claude:search" content="쇼 미 더 어머니: 어머니께 보여 드릴 만한 무대를 겨루는 교실용 실시간 관객 투표 앱. 학생은 휴대폰으로 한 무대에 최대 5번까지 누르고, 무대 화면에서는 현금 계수기처럼 원화 금액이 촤라락 올라간 뒤 1~5위 순위를 발표합니다. 빨강 방송 전광판과 금색 이름판 스타일의 경연 투표, 라이브 폴, 관객 평가.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Oswald:wght@600;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: 힙합 경연 무대, 크고 시끄럽게
-   IDEA 쇼미더머니 공연장 — 검은 무대, 스포트라이트, 금빛 상금 전광판
-   PICTURE 후보마다 돈다발이 쌓이는 세로 게이지, 공개 순간 카운트업
-   COLOUR 무대 검정 #0b0b0d, 금 #ffd23f, 빨강 #e4002b, 흰 글씨
-   TYPE Black Han Sans + Noto Sans KR
-   LAYOUT 무대 화면은 게이지 전체 폭, 위에 코드·상태, 아래 조작판 / 폰은 세로 버튼 */
-:root{color-scheme:dark;--bg:#0b0b0d;--panel:#17171b;--line:#2c2c33;--ink:#f6f3ea;--dim:#a9a59a;--gold:#ffd23f;--gold2:#c99a00;--red:#e4002b;--green:#19c37d}
+/* VOICE occasion: 힙합 경연 방송, 크고 시끄럽게
+   IDEA 경연 프로그램 생방송 전광판 — 빨강 LED 벽, 금속 금빛 이름판, 현금 계수기 상금판
+   PICTURE 17명의 이름판이 나란히, 공개 순간 ₩ 금액이 계수기처럼 함께 올라가고 1위가 마지막까지
+   COLOUR 검붉은 바탕 #0d0204, 방송 빨강 #d7001a, 금속 금 그라데이션, LED 노랑 #ffd23f
+   TYPE Black Han Sans(이름·제목) + Oswald(금액 숫자) + Noto Sans KR
+   LAYOUT 위: 로고·라운드·방 번호 / 가운데: 이름판 격자(2명이면 VS) / 아래: 조작판 */
+:root{color-scheme:dark;--bg:#0d0204;--panel:#1d0a0d;--line:#3b161c;--ink:#fbf3ea;--dim:#c3a9a4;--gold:#ffd23f;--gold2:#c99a00;--red:#d7001a;--green:#19c37d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -37,11 +37,50 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .small{font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-.stagebg{background:radial-gradient(60% 50% at 20% 0%,#3a2e0a 0%,transparent 70%),radial-gradient(50% 45% at 85% 5%,#3b0710 0%,transparent 70%),var(--bg)}
+.stagebg{background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 22px),radial-gradient(70% 55% at 15% 0%,#6a0010 0%,transparent 70%),radial-gradient(60% 50% at 90% 10%,#4a000c 0%,transparent 70%),radial-gradient(80% 60% at 50% 110%,#5a000e 0%,transparent 70%),var(--bg)}
+.metal{background:linear-gradient(180deg,#fffbe2 0%,#ffe36b 32%,#e2a300 52%,#fff0a0 72%,#b97a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(70,30,0,.55);filter:drop-shadow(0 3px 0 #2a0004)}
+.logo{font-family:"Black Han Sans";font-size:clamp(22px,2.6vw,34px);line-height:1;letter-spacing:.01em}
+#main{min-height:calc(100svh - 2*clamp(20px,4vw,48px))}
+.board{display:grid;gap:clamp(8px,1.2vw,16px);align-content:center;padding-block:20px 0}
+.card2{position:relative;display:grid;gap:6px;padding:12px 10px 10px;border-radius:14px;text-align:center;background:linear-gradient(180deg,#3a0610 0%,#1a0307 60%,#120205 100%);border:1px solid #6b1420;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 18px rgba(0,0,0,.45)}
+.card2 .tag{position:absolute;top:8px;left:10px;font:700 13px/1 "Oswald",sans-serif;color:var(--gold);opacity:.85}
+.card2 .nm{font-family:"Black Han Sans";font-size:clamp(20px,2.2vw,34px);line-height:1.1;padding-top:8px;overflow-wrap:anywhere}
+.cash{display:flex;align-items:baseline;justify-content:center;gap:3px;background:#070001;border:2px solid #4b2a00;border-radius:8px;padding:6px 4px;box-shadow:inset 0 0 12px rgba(0,0,0,.9)}
+.cash .w{font:900 .8em "Noto Sans KR",sans-serif;color:var(--gold)}
+.cash .dg{font:700 clamp(18px,1.9vw,30px)/1.05 "Oswald","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 10px rgba(255,190,0,.65);white-space:nowrap;letter-spacing:.01em}
+.cash.hid .dg{color:#5c3b00;text-shadow:none}
+.board.many .cash .dg{font-size:clamp(13px,1.15vw,22px)}
+.board.many .cash{padding:5px 2px}
+.board.many .card2 .nm{font-size:clamp(18px,1.8vw,30px)}
+.cash{overflow:hidden}
+.bar{height:6px;border-radius:99px;background:#2b0a10;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c99a00,#ffd23f)}
+.vt{font-size:13px;color:var(--dim);min-height:1.2em}
+.card2.counting .cash{border-color:var(--gold);box-shadow:inset 0 0 12px rgba(0,0,0,.9),0 0 16px rgba(255,200,0,.45)}
+.card2.counting .bar i{background:repeating-linear-gradient(90deg,#2f8f4e 0 7px,#7fdc93 7px 9px);background-size:9px 100%;animation:feed .12s linear infinite}
+@keyframes feed{to{background-position:9px 0}}
+.card2.win{border-color:var(--gold);background:linear-gradient(180deg,#6b4a00 0%,#2a1600 70%,#1a0d00 100%);box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(255,200,0,.5)}
+.card2.done:not(.win){opacity:.82}
+.ribbon{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font:700 14px/1 "Oswald",sans-serif;letter-spacing:.12em;padding:5px 12px;border-radius:6px;box-shadow:0 0 0 2px var(--gold)}
+.board.vs{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.board.vs .card2{padding:26px 18px 18px}
+.board.vs .card2 .nm{font-size:clamp(36px,5vw,72px)}
+.board.vs .cash .dg{font-size:clamp(30px,4vw,58px)}
+.vsx{font-family:"Black Han Sans";font-size:clamp(48px,7vw,110px);line-height:1}
+.ranks{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px max(5vw,16px);background:repeating-linear-gradient(115deg,rgba(0,0,0,.18) 0 3px,transparent 3px 26px),radial-gradient(70% 70% at 70% 40%,#e0001c 0%,#7a000f 55%,#1a0004 100%)}
+.ranks .in{width:min(980px,100%);display:grid;gap:clamp(8px,1.6vh,16px)}
+.ranks h2{margin:0 0 8px;text-align:center;font-family:"Black Han Sans";font-size:clamp(30px,4.4vw,56px);font-weight:400;color:#fff;text-shadow:0 3px 0 #3a0006}
+.rrow{display:grid;grid-template-columns:clamp(90px,12vw,150px) minmax(0,1fr) auto;align-items:center;gap:16px;padding:6px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,.15));opacity:0;transform:translateX(-40px);transition:opacity .35s,transform .35s}
+.rrow.on{opacity:1;transform:none}
+.rrow .rk{font-family:"Black Han Sans";font-style:italic;font-size:clamp(40px,6vw,80px);line-height:1}
+.rrow .rn{font-family:"Black Han Sans";font-size:clamp(28px,4.4vw,60px);line-height:1.1;color:#fff;overflow-wrap:anywhere}
+.rrow .ra{font:700 clamp(20px,2.6vw,36px) "Oswald","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);white-space:nowrap}
+.rrow.first{background:linear-gradient(90deg,rgba(255,210,63,.35),rgba(0,0,0,.2));box-shadow:0 0 0 2px var(--gold)}
+.ranks .rbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 /* home */
 .hero{display:grid;gap:28px;min-height:100%;align-content:center}
-.hero h1{font-size:clamp(44px,8vw,92px);margin:0;color:var(--gold)}
-.hero h1 span{display:block;color:var(--ink);font-size:.5em}
+.hero h1{font-size:clamp(48px,9vw,110px);margin:0}
+.hero .sub{font-family:"Black Han Sans";font-size:clamp(20px,3vw,34px);margin:8px 0 0;color:var(--ink)}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .choice{text-align:left;padding:24px;border-radius:18px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;gap:6px}
 .choice:hover{border-color:var(--gold)}
@@ -69,22 +108,6 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .join .code{font-family:"Black Han Sans";font-size:clamp(34px,4vw,54px);letter-spacing:.06em;line-height:1}
 .join .qr{width:96px;height:96px}
 .join .qr img,.join .qr canvas{width:96px!important;height:96px!important}
-.board{display:grid;gap:clamp(8px,2vw,24px);align-items:end;padding-block:52px 0;min-height:360px}
-#main{min-height:calc(100svh - 2*clamp(20px,4vw,48px))}
-.col{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:340px;text-align:center}
-.amt{position:relative;font-family:"Black Han Sans";font-size:clamp(20px,3vw,40px);color:var(--gold);white-space:nowrap;min-height:1.2em}
-.amt small{display:block;font-family:"Noto Sans KR";font-size:14px;color:var(--dim)}
-.tube{position:relative;border-radius:14px 14px 0 0;background:#141418;border:1px solid var(--line);border-bottom:0;overflow:hidden;margin-top:8px}
-.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:repeating-linear-gradient(0deg,#2f8f4e 0 10px,#3fae62 10px 12px,#7fdc93 12px 13px,#2f8f4e 13px 22px);border-top:4px solid var(--gold);transition:height .6s cubic-bezier(.2,.8,.2,1)}
-.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 18%,rgba(255,255,255,.18) 18% 22%,transparent 22% 78%,rgba(0,0,0,.25) 78% 82%,transparent 82%)}
-.curtain{position:absolute;inset:0;display:grid;place-items:center;font-family:"Black Han Sans";font-size:clamp(40px,6vw,80px);color:#3a3a42;background:repeating-linear-gradient(90deg,#1b1b20 0 14px,#16161a 14px 28px)}
-.plate{background:#202026;border:1px solid var(--line);border-radius:0 0 14px 14px;padding:12px 6px}
-.plate .nm{font-family:"Black Han Sans";font-size:clamp(18px,2.4vw,32px);line-height:1.1;overflow-wrap:anywhere}
-.plate .no{color:var(--gold);font-weight:900;font-size:14px}
-.col.win .tube{border-color:var(--gold);box-shadow:0 0 40px rgba(255,210,63,.45)}
-.col.win .plate{background:var(--gold);color:#111}
-.col.win .plate .no{color:#111}
-.crown{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-family:"Black Han Sans";color:var(--red);background:var(--gold);padding:2px 12px;border-radius:8px;font-size:18px;margin-bottom:6px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:18px;border-top:1px solid var(--line);margin-top:18px}
 .controls .spacer{flex:1}
 .count{font-weight:700}
@@ -107,14 +130,6 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .hearts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .heart{width:24px;height:24px;border-radius:50%;background:var(--gold);box-shadow:inset 0 -3px 0 var(--gold2)}
 .heart.used{background:#2c2c33;box-shadow:none}
-.board.many{gap:6px}
-.board.many .amt{font-size:clamp(15px,1.7vw,24px)}
-.board.many .amt small{font-size:12px}
-.board.many .plate{padding:8px 2px}
-.board.many .plate .nm{font-size:clamp(13px,1.3vw,19px)}
-.board.many .plate .no{font-size:12px}
-.board.many .crown{font-size:12px;padding:1px 6px}
-.board.many .curtain{font-size:clamp(20px,2.4vw,36px)}
 .vbtn.on{border-color:var(--gold);background:var(--gold);color:#111}
 .vbtn.on .n{color:var(--red)}
 .big{font-family:"Black Han Sans";font-size:40px;text-align:center;padding:40px 0 10px}
@@ -123,7 +138,8 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 .err{color:#ff8a8a}
 @media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.join{justify-self:start}.board{min-height:300px}.col{min-height:280px}}
-@media(prefers-reduced-motion:reduce){.fill{transition:none}.pill.open{animation:none}}
+@media(prefers-reduced-motion:reduce){.pill.open{animation:none}.card2.counting .bar i{animation:none}.rrow{transition:none}}
+@media(max-width:900px){.board:not(.vs){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}}
 </style>
 
 <div id="app" class="stagebg" style="min-height:100%"></div>
@@ -137,7 +153,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const LS = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const app = $('#app');
 const FB_VER = '10.12.2';
-const won = n => { if (n <= 0) return '0원'; const eok = Math.floor(n / 1e8), man = Math.round((n % 1e8) / 1e4); return (eok ? eok + '억 ' : '') + (man ? man.toLocaleString() + '만' : '') + ' 원'; };
+const wonFmt = n => Math.max(0, Math.round(n)).toLocaleString('en-US');
 
 /* ---------- 저장소: 체험(같은 브라우저) ---------- */
 function demoBackend() {
@@ -232,21 +248,30 @@ function tick() {
   parts = parts.filter(p => p.y < fx.height + 30);
   if (parts.length) requestAnimationFrame(tick); else { fxOn = false; fctx.clearRect(0, 0, fx.width, fx.height); }
 }
-let actx = null, soundOn = LS.get('lv-sound') !== 'off';
-function drumroll(sec) {
-  if (!soundOn) return; try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
-    const buf = actx.createBuffer(1, actx.sampleRate * .05, actx.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    for (let t = 0; t < sec; t += .045) { const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = buf; g.gain.value = .15 + .5 * (t / sec); s.connect(g).connect(actx.destination); s.start(t0 + t); }
-    const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(110, t0 + sec); o.frequency.exponentialRampToValueAtTime(40, t0 + sec + .6); g.gain.setValueAtTime(.9, t0 + sec); g.gain.exponentialRampToValueAtTime(.001, t0 + sec + 1.2); o.connect(g).connect(actx.destination); o.start(t0 + sec); o.stop(t0 + sec + 1.3);
+let actx = null, soundOn = LS.get('lv-sound') !== 'off', ctr = null;
+const AC = () => (actx = actx || new (window.AudioContext || window.webkitAudioContext)());
+function tone(f, v, d, type = 'sine', delay = 0) {
+  if (!soundOn) return; try { const a = AC(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .05); } catch (e) {}
+}
+function counterStart() {
+  if (!soundOn || ctr) return; try {
+    const a = AC(), sr = a.sampleRate, len = Math.floor(sr * .1), buf = a.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    for (let k = 0; k < 6; k++) { const s0 = Math.floor(k * len / 6); for (let j = 0; j < 220 && s0 + j < len; j++) d[s0 + j] += (Math.random() * 2 - 1) * Math.exp(-j / 40); }
+    const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = .7; g.gain.value = .0001;
+    src.connect(bp).connect(g).connect(a.destination); src.start(); ctr = { src, g };
   } catch (e) {}
 }
+function counterLevel(x) { if (ctr) try { ctr.g.gain.setTargetAtTime(Math.max(.0001, x), actx.currentTime, .03); } catch (e) {} }
+function counterStop() { if (ctr) { try { ctr.g.gain.setTargetAtTime(.0001, actx.currentTime, .02); ctr.src.stop(actx.currentTime + .15); } catch (e) {} ctr = null; } }
+const ding = () => tone(1500 + Math.random() * 400, .08, .25);
+function kaching() { tone(1318, .28, .8); tone(1760, .28, 1.1, 'sine', .09); tone(2637, .12, .9, 'triangle', .09); }
+function hit() { tone(90, .8, .9, 'triangle'); tone(180, .25, .3, 'square'); }
 
 /* ---------- 홈 ---------- */
 function home(msg) {
   const cfg = savedCfg();
   app.innerHTML = `<div class="wrap hero">
-    <h1 class="disp">실시간 관객 투표<span>무대 위 후보에게 지금 바로 한 표</span></h1>
+    <div><h1 class="disp metal">쇼 미 더 어머니</h1><p class="sub">어머니께 보여 드릴 만한 무대, 관객이 직접 고릅니다</p></div>
     ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
     <div class="choices">
       <button class="choice main" id="goHost"><b class="disp">선생님 · 무대 열기</b><span class="muted">${cfg ? '저장된 Firebase 연결 사용 · ' + esc(cfg.projectId) : 'Firebase 연결이 처음 한 번 필요해요'}</span></button>
@@ -295,7 +320,7 @@ function settings(err) {
 
 /* ---------- 선생님: 후보 입력 ---------- */
 const MAXC = 20;
-const defaultRound = () => ({ title: '1라운드 공연', candidates: Array.from({ length: 17 }, (_, i) => '학생' + (i + 1)), live: false, money: true, unit: 1000000, perVoter: 5, dup: false });
+const defaultRound = () => ({ title: '1라운드 공연', candidates: Array.from({ length: 17 }, (_, i) => '학생' + (i + 1)), live: false, money: true, unit: 250000, perVoter: 5, dup: false });
 function setupForm(prev, onDone, onCancel) {
   const d = { ...defaultRound(), ...(prev || {}) };
   let names = [...d.candidates];
@@ -315,10 +340,10 @@ function setupForm(prev, onDone, onCancel) {
           <label class="switch"><input type="checkbox" id="dup" ${d.dup ? 'checked' : ''}> 한 후보에게 여러 번 줄 수 있음</label>
           <p class="muted small" style="margin:0">끄면 서로 다른 후보에게 한 번씩만 줍니다. 마감 전까지는 고칠 수 있어요.</p>
           <label>보여 주는 방식</label>
-          <label class="switch"><input type="checkbox" id="money" ${d.money ? 'checked' : ''}> 득표를 상금처럼 보여 주기</label>
-          <div class="row"><span class="muted small">1표 =</span><select id="unit" style="width:auto">${[[100000, '10만 원'], [1000000, '100만 원'], [10000000, '1,000만 원']].map(([v, t]) => `<option value="${v}" ${+d.unit === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-          <label class="switch"><input type="checkbox" id="live" ${d.live ? 'checked' : ''}> 투표 중에도 게이지 실시간 공개</label>
-          <p class="muted small">끄면 투표 중엔 참여 인원만 보이고, 「결과 공개」를 눌렀을 때 한꺼번에 올라갑니다.</p>
+          <label class="switch"><input type="checkbox" id="money" ${d.money ? 'checked' : ''}> 득표를 상금(₩)으로 보여 주기</label>
+          <div class="row"><span class="muted small">1표 =</span><select id="unit" style="width:auto">${[[25000, '₩25,000'], [100000, '₩100,000'], [250000, '₩250,000'], [1000000, '₩1,000,000']].map(([v, t]) => `<option value="${v}" ${+d.unit === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <label class="switch"><input type="checkbox" id="live" ${d.live ? 'checked' : ''}> 투표 중에도 금액 실시간 공개</label>
+          <p class="muted small">끄면 투표 중엔 참여 인원만 보이고, 「결과 공개」를 누르면 계수기처럼 한꺼번에 올라갑니다.</p>
           <button class="btn gold" id="ok" style="width:100%;margin-top:12px">${prev ? '이 후보로 다음 라운드' : '방 만들기'}</button><p class="err small" id="msg"></p></div>
       </div></div>`;
     const grab = () => { names = names.map((_, i) => $('#n' + i).value); d.title = $('#title').value; d.money = $('#money').checked; d.live = $('#live').checked; d.unit = +$('#unit').value; d.perVoter = +$('#per').value; d.dup = $('#dup').checked; };
@@ -326,7 +351,7 @@ function setupForm(prev, onDone, onCancel) {
     $('#add').onclick = () => { grab(); names.push('학생' + (names.length + 1)); draw(); setTimeout(() => $('#n' + (names.length - 1)).select()); };
     $('#applyBulk').onclick = () => { grab(); const list = $('#bulk').value.split(/[\n,，\t]+/).map(x => x.trim()).filter(Boolean); if (list.length < 2) return $('#msg').textContent = '명단에 두 명 이상 넣어 주세요.'; names = list.slice(0, MAXC); draw(); if (list.length > MAXC) $('#msg').textContent = `최대 ${MAXC}명까지라 앞의 ${MAXC}명만 넣었어요.`; };
     $('#cancel').onclick = () => onCancel ? onCancel() : home();
-    $('#ok').onclick = () => { grab(); const c = names.map(x => x.trim()).filter(Boolean).slice(0, MAXC); if (c.length < 2) return $('#msg').textContent = '후보가 두 명 이상 필요해요.'; onDone({ title: d.title.trim() || '라운드', candidates: c, live: d.live, money: d.money, unit: d.unit, perVoter: d.perVoter, dup: d.dup && d.perVoter > 1 }); };
+    $('#ok').onclick = () => { grab(); const c = names.map(x => x.trim()).filter(Boolean).slice(0, MAXC); if (c.length < 2) return $('#msg').textContent = '후보가 두 명 이상 필요해요.'; onDone({ title: d.title.trim() || '라운드', candidates: c, n: c.length, live: d.live, money: d.money, unit: d.unit, perVoter: d.perVoter, dup: d.dup && d.perVoter > 1 }); };
   };
   draw();
 }
@@ -357,11 +382,11 @@ async function startHost(kind, cfg) {
 function stage(code, cfg) {
   const base = 'rooms/' + code;
   let st = null, votes = {}, unVotes = null, shown = [], revealedKey = '', timerIv = null, animRaf = 0, animating = false, winSet = [], unState = null, unPhone = null;
-  const off = () => { unState && unState(); unVotes && unVotes(); unPhone && unPhone(); clearInterval(timerIv); cancelAnimationFrame(animRaf); };
+  const off = () => { unState && unState(); unVotes && unVotes(); unPhone && unPhone(); clearInterval(timerIv); cancelAnimationFrame(animRaf); counterStop(); const r = $('#ranks'); if (r) r.remove(); };
   const demo = B.mode === 'demo';
   const link = (cfg && /^https?:/.test(location.protocol)) ? location.origin + location.pathname + '?room=' + code + '&cfg=' + b64e(cfg) : '';
   app.innerHTML = `<div class="wrap stage" style="max-width:1400px"><div class="split ${demo ? 'demo' : ''}"><div class="stage" id="main">
-    <div class="top"><div><h2 class="disp" id="title"></h2><div class="status"><span class="pill" id="phase"></span><span class="count" id="cnt"></span><span class="timer" id="tmr"></span></div></div>
+    <div class="top"><div><div class="logo metal">쇼 미 더 어머니</div><h2 class="disp" id="title" style="margin-top:6px"></h2><div class="status"><span class="pill" id="phase"></span><span class="count" id="cnt"></span><span class="timer" id="tmr"></span></div></div>
       <div class="join"><div><div class="small">방 번호</div><div class="code">${code}</div><div class="small">${demo ? '체험 모드' : '입장: QR 찍기'}</div></div>${link ? '<div class="qr" id="qr"></div>' : ''}</div></div>
     <div class="board" id="board"></div>
     <div class="controls" id="ctl"></div></div>
@@ -374,39 +399,71 @@ function stage(code, cfg) {
   const ballots = () => counts().reduce((a, b) => a + b, 0);
   const total = () => Object.keys(votes || {}).length;
 
+  const unitOf = () => st.money ? (st.unit || 250000) : 1;
+  const fmtVal = v => st.money ? wonFmt(Math.floor(v * unitOf() / 1000) * 1000) : String(Math.floor(v));
+  let liveRaf = 0;
   function drawBoard() {
-    const c = st.candidates; const b = $('#board');
-    b.style.gridTemplateColumns = `repeat(${c.length},minmax(0,1fr))`; b.classList.toggle('many', c.length > 8);
-    if (b.children.length !== c.length || b.dataset.k !== st.roundKey) {
-      b.dataset.k = st.roundKey; shown = c.map(() => 0);
-      b.innerHTML = c.map((n, i) => `<div class="col" id="col${i}"><div class="amt" id="amt${i}"></div><div class="tube"><div class="fill" id="fill${i}"></div><div class="curtain" id="cur${i}">?</div></div><div class="plate"><div class="no">${i + 1}번</div><div class="nm">${esc(n)}</div></div></div>`).join('');
+    const c = st.candidates, b = $('#board'), n = c.length, vs = n === 2;
+    const cols = vs ? 0 : n <= 4 ? n : n <= 8 ? 4 : n <= 12 ? 6 : n <= 15 ? 5 : 6;
+    b.classList.toggle('vs', vs); b.classList.toggle('many', n > 8); b.style.gridTemplateColumns = vs ? '' : `repeat(${cols},minmax(0,1fr))`;
+    if (b.dataset.k !== st.roundKey + ':' + n + ':' + c.join('|')) {
+      b.dataset.k = st.roundKey + ':' + n + ':' + c.join('|'); shown = c.map(() => 0); winSet = [];
+      const card = (nm, i) => `<div class="card2" id="cd${i}"><span class="tag">${i + 1}</span><div class="nm metal">${esc(nm)}</div><div class="cash" id="cs${i}"><span class="w" id="cw${i}">₩</span><span class="dg" id="dg${i}">0</span></div><div class="bar"><i id="br${i}"></i></div><div class="vt" id="vt${i}"></div></div>`;
+      b.innerHTML = vs ? card(c[0], 0) + '<div class="vsx metal">VS</div>' + card(c[1], 1) : c.map(card).join('');
     }
     paint();
   }
-  function paint(vals) {
-    const c8 = st.candidates.length > 8, n = vals || shown, max = Math.max(1, ...counts()), hide = !(st.phase === 'reveal' || (st.live && st.phase !== 'ready'));
+  function paint(vals, counting) {
+    const n = vals || shown, target = counts(), max = Math.max(1, ...target), hide = !(st.phase === 'reveal' || (st.live && st.phase !== 'ready'));
     st.candidates.forEach((_, i) => {
-      $('#cur' + i).hidden = !hide;
-      $('#fill' + i).style.height = hide ? '0%' : (n[i] / max * 92) + '%';
-      const v = Math.round(n[i]);
-      const w = st.phase === 'reveal' && !animating && winSet.includes(i);
-      $('#amt' + i).innerHTML = hide ? '' : (w ? '<div class="crown">WINNER</div>' : '') + (c8 ? v + '표' + (st.money ? `<small>${esc(won(v * st.unit))}</small>` : '') : st.money ? esc(won(v * st.unit)) + `<small>${v}표</small>` : v + '표');
-      $('#col' + i).classList.toggle('win', w);
+      const v = n[i] || 0, w = st.phase === 'reveal' && !animating && winSet.includes(i);
+      $('#cs' + i).classList.toggle('hid', hide);
+      $('#cw' + i).hidden = !st.money;
+      $('#dg' + i).textContent = hide ? (st.money ? '?,???,???' : '??') : fmtVal(v) + (st.money ? '' : '표');
+      $('#br' + i).style.width = hide ? '0%' : (v / max * 100) + '%';
+      $('#vt' + i).textContent = hide || !st.money ? '' : Math.floor(v) + '표';
+      const cd = $('#cd' + i);
+      cd.classList.toggle('counting', !!counting && v < target[i]);
+      cd.classList.toggle('done', !!counting && v >= target[i]);
+      cd.classList.toggle('win', w);
+      const rb = cd.querySelector('.ribbon'); if (w && !rb) cd.insertAdjacentHTML('afterbegin', '<span class="ribbon">WINNER</span>'); if (!w && rb) rb.remove();
     });
   }
+  function tweenLive() {
+    cancelAnimationFrame(liveRaf);
+    const from = [...shown], to = counts(), t0 = performance.now(), dur = 700;
+    if (from.join() === to.join()) return paint();
+    if (to.some((t, i) => t > (from[i] || 0))) { counterStart(); counterLevel(.35); }
+    const step = now => { const k = Math.min(1, (now - t0) / dur); shown = to.map((t, i) => (from[i] || 0) + (t - (from[i] || 0)) * k); paint(shown, k < 1); if (k < 1) liveRaf = requestAnimationFrame(step); else { counterStop(); paint(); } };
+    liveRaf = requestAnimationFrame(step);
+  }
   function reveal(animate) {
-    cancelAnimationFrame(animRaf);
-    const target = counts(), dur = animate ? 4000 : 0, t0 = performance.now(); animating = true; winSet = [];
-    $('#board').querySelectorAll('.fill').forEach(f => f.style.transition = 'none');
-    if (animate) drumroll(dur / 1000);
+    cancelAnimationFrame(animRaf); cancelAnimationFrame(liveRaf); counterStop();
+    const target = counts(), maxV = Math.max(0, ...target); winSet = []; animating = true;
+    const finish = big => { animating = false; shown = [...target]; winSet = maxV > 0 ? target.map((t, i) => t === maxV ? i : -1).filter(i => i >= 0) : []; paint(shown); if (big && maxV > 0) { kaching(); confetti(); } drawCtl(); };
+    if (!animate || maxV === 0) return finish(false);
+    const dur = Math.min(11000, 4000 + maxV * 450), t0 = performance.now(), stopped = target.map(() => false);
+    counterStart(); shown = target.map(() => 0); paint(shown, true);
     const step = now => {
-      const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
-      shown = target.map(t => t * e); paint(shown);
-      if (k < 1) animRaf = requestAnimationFrame(step);
-      else { animating = false; shown = target; $('#board').querySelectorAll('.fill').forEach(f => f.style.transition = ''); const m = Math.max(...target);
-        winSet = m > 0 ? target.map((t, i) => t === m ? i : -1).filter(i => i >= 0) : []; paint(shown); if (m > 0 && animate) confetti(); }
+      const k = Math.min(1, (now - t0) / dur), cur = maxV * k; let active = 0;
+      shown = target.map((t, i) => { const v = Math.min(t, cur); if (v < t) active++; else if (!stopped[i]) { stopped[i] = true; if (t > 0 && t < maxV) ding(); } return v; });
+      counterLevel(active ? .25 + .5 * active / target.length : .0001);
+      paint(shown, true);
+      if (k < 1) animRaf = requestAnimationFrame(step); else { counterStop(); finish(true); }
     };
     animRaf = requestAnimationFrame(step);
+  }
+  function showRanks() {
+    const t = counts(), unit = unitOf();
+    const rows = t.map((v, i) => ({ v, i, r: 1 + t.filter(x => x > v).length })).filter(x => x.v > 0 && x.r <= 5).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 7);
+    const ov = document.createElement('div'); ov.className = 'ranks'; ov.id = 'ranks';
+    ov.innerHTML = `<div class="in"><h2>관객 투표 결과</h2>${rows.length ? rows.map(x => `<div class="rrow ${x.r === 1 ? 'first' : ''}"><span class="rk metal">${x.r}위</span><span class="rn">${esc(st.candidates[x.i])}</span><span class="ra">${st.money ? '₩' + wonFmt(x.v * unit) : x.v + '표'}</span></div>`).join('') : '<p style="text-align:center;font-size:24px">아직 표가 없어요</p>'}
+      <div class="rbtns"><button class="btn" id="rkClose">무대로 돌아가기</button></div></div>`;
+    document.body.appendChild(ov);
+    const els = [...ov.querySelectorAll('.rrow')]; let k = els.length - 1;
+    const nextRow = () => { if (!document.body.contains(ov) || k < 0) return; const el = els[k]; el.classList.add('on'); if (el.classList.contains('first')) { kaching(); confetti(); } else hit(); k--; if (k >= 0) setTimeout(nextRow, 1000); };
+    setTimeout(nextRow, 500);
+    ov.querySelector('#rkClose').onclick = () => ov.remove();
   }
 
   function drawTop() {
@@ -421,7 +478,7 @@ function stage(code, cfg) {
       ${p === 'ready' ? `<select id="sec" style="width:auto" aria-label="제한 시간"><option value="0">시간 제한 없음</option><option value="30">30초</option><option value="60" selected>1분</option><option value="120">2분</option></select><button class="btn red" id="start">투표 시작</button><button class="btn" id="edit">후보 고치기</button>` : ''}
       ${p === 'open' ? '<button class="btn red" id="close">투표 마감</button>' : ''}
       ${p === 'closed' ? '<button class="btn gold" id="rev">결과 공개</button><button class="btn" id="reopen">투표 다시 열기</button>' : ''}
-      ${p === 'reveal' ? '<button class="btn" id="again">공개 다시 보기</button><button class="btn gold" id="next">다음 라운드</button>' : ''}
+      ${p === 'reveal' ? `<button class="btn red" id="rank" ${animating ? 'disabled' : ''}>순위 발표</button><button class="btn" id="again" ${animating ? 'disabled' : ''}>공개 다시 보기</button><button class="btn gold" id="next">다음 라운드</button>` : ''}
       ${demo && p === 'open' ? '<button class="btn" id="sim">가상 관객 +10명</button>' : ''}
       <span class="spacer"></span>
       ${link ? '<button class="btn" id="copy">입장 링크 복사</button>' : ''}
@@ -433,8 +490,9 @@ function stage(code, cfg) {
     on('start', () => { const s = +$('#sec').value; S({ phase: 'open', endsAt: s ? B.now() + s * 1000 : 0 }); });
     on('close', () => S({ phase: 'closed', endsAt: 0 }));
     on('reopen', () => S({ phase: 'open', endsAt: 0 }));
-    on('rev', () => { revealedKey = st.roundKey; S({ phase: 'reveal' }); reveal(true); });
-    on('again', () => reveal(true));
+    on('rev', () => { revealedKey = st.roundKey; reveal(true); S({ phase: 'reveal' }); });
+    on('again', () => { reveal(true); drawCtl(); });
+    on('rank', showRanks);
     on('edit', () => off() || setupForm(st, r => B.set(base + '/state', { ...st, ...r }).then(() => stage(code, cfg)), () => stage(code, cfg)));
     on('next', () => off() || setupForm({ ...st, title: (st.round + 1) + '라운드 공연' }, r => B.set(base + '/state', { ...r, round: st.round + 1, roundKey: 'r' + (st.round + 1), phase: 'ready', endsAt: 0 }).then(() => stage(code, cfg)), () => stage(code, cfg)));
     on('sim', () => { const N = st.candidates.length, per = st.perVoter || 1; for (let i = 0; i < 10; i++) { const picks = []; while (picks.length < per) { const idx = Math.min(N - 1, Math.floor(Math.pow(Math.random(), 1.6) * N)); if (st.dup || !picks.includes(idx) || picks.length >= N) picks.push(idx); } B.set(base + '/votes/' + st.roundKey + '/sim' + Math.random().toString(36).slice(2, 8), picks); } });
@@ -448,9 +506,9 @@ function stage(code, cfg) {
   unState = B.on(base + '/state', v => {
     if (!v) { off(); return home('방이 사라졌어요.'); }
     st = v;
-    if (st.roundKey !== lastKey) { lastKey = st.roundKey; unVotes && unVotes(); votes = {}; unVotes = B.on(base + '/votes/' + st.roundKey, vv => { votes = vv || {}; drawTop(); drawBoard(); if (st.phase === 'reveal') { if (!animating && shown.join() !== counts().join()) reveal(false); } else if (st.live) { shown = counts(); paint(); } }); }
+    if (st.roundKey !== lastKey) { lastKey = st.roundKey; unVotes && unVotes(); votes = {}; unVotes = B.on(base + '/votes/' + st.roundKey, vv => { votes = vv || {}; drawTop(); drawBoard(); if (st.phase === 'reveal') { if (!animating && shown.join() !== counts().join()) reveal(false); } else if (st.live && st.phase !== 'ready') tweenLive(); }); }
     drawTop(); drawBoard();
-    if (st.phase === 'reveal') { if (revealedKey !== st.roundKey) { revealedKey = st.roundKey; reveal(false); } } else if (st.live) { shown = counts(); paint(); }
+    if (st.phase === 'reveal') { if (revealedKey !== st.roundKey) { revealedKey = st.roundKey; reveal(false); } } else { if (lastPhase === 'reveal') { winSet = []; shown = counts().map(() => 0); } if (st.live && st.phase !== 'ready') { shown = counts(); paint(); } }
     if (st.phase !== lastPhase) { lastPhase = st.phase; drawCtl(); }
   });
   clearInterval(timerIv);
