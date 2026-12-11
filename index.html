@@ -47,9 +47,9 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .card2 .nm{font-family:"Black Han Sans";font-size:clamp(20px,2.2vw,34px);line-height:1.1;padding-top:8px;overflow-wrap:anywhere}
 .cash{display:flex;align-items:baseline;justify-content:center;gap:3px;background:#070001;border:2px solid #4b2a00;border-radius:8px;padding:6px 4px;box-shadow:inset 0 0 12px rgba(0,0,0,.9)}
 .cash .w{font:900 .8em "Noto Sans KR",sans-serif;color:var(--gold)}
-.cash .dg{font:700 clamp(18px,1.9vw,30px)/1.05 "Oswald","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 10px rgba(255,190,0,.65);white-space:nowrap;letter-spacing:.01em}
+.cash .dg{flex:none;font:700 var(--dgfs,clamp(18px,1.9vw,30px))/1.05 "Oswald","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 10px rgba(255,190,0,.65);white-space:nowrap;letter-spacing:.01em}
 .cash.hid .dg{color:#5c3b00;text-shadow:none}
-.board.many .cash .dg{font-size:clamp(13px,1.15vw,22px)}
+.board.many .cash .dg{font-size:var(--dgfs,clamp(13px,1.15vw,22px))}
 .board.many .cash{padding:5px 2px}
 .board.many .card2 .nm{font-size:clamp(18px,1.8vw,30px)}
 .cash{overflow:hidden}
@@ -65,7 +65,7 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .board.vs{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
 .board.vs .card2{padding:26px 18px 18px}
 .board.vs .card2 .nm{font-size:clamp(36px,5vw,72px)}
-.board.vs .cash .dg{font-size:clamp(30px,4vw,58px)}
+.board.vs .cash .dg{font-size:var(--dgfs,clamp(30px,4vw,58px))}
 .vsx{font-family:"Black Han Sans";font-size:clamp(48px,7vw,110px);line-height:1}
 .ranks{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px max(5vw,16px);background:repeating-linear-gradient(115deg,rgba(0,0,0,.18) 0 3px,transparent 3px 26px),radial-gradient(70% 70% at 70% 40%,#e0001c 0%,#7a000f 55%,#1a0004 100%)}
 .ranks .in{width:min(980px,100%);display:grid;gap:clamp(8px,1.6vh,16px)}
@@ -135,15 +135,20 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 .big{font-family:"Black Han Sans";font-size:40px;text-align:center;padding:40px 0 10px}
 .codein{font-family:"Black Han Sans";font-size:44px;text-align:center;letter-spacing:.3em}
 [hidden]{display:none!important}
-#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:0;background:radial-gradient(60% 55% at 50% 45%,rgba(255,236,160,.85),rgba(255,180,0,.3) 45%,transparent 75%)}
+#flash.go{animation:flash 1s ease-out}
+@keyframes flash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+.card2.win::after,.rrow.first::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);background-size:300% 100%;background-position:120% 0;animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%{background-position:120% 0}45%,100%{background-position:-20% 0}}
+.rrow{position:relative}
 .err{color:#ff8a8a}
 @media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.join{justify-self:start}.board{min-height:300px}.col{min-height:280px}}
-@media(prefers-reduced-motion:reduce){.pill.open{animation:none}.card2.counting .bar i{animation:none}.rrow{transition:none}}
+@media(prefers-reduced-motion:reduce){.pill.open{animation:none}.card2.win::after,.rrow.first::after{animation:none;background:none}.card2.counting .bar i{animation:none}.rrow{transition:none}}
 @media(max-width:900px){.board:not(.vs){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}}
 </style>
 
 <div id="app" class="stagebg" style="min-height:100%"></div>
-<canvas id="fx"></canvas>
+<div id="flash"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -234,19 +239,9 @@ let B = null;
 async function useBackend(kind, cfg) { B = kind === 'demo' ? demoBackend() : fbBackend(cfg); await B.init(); return B; }
 
 /* ---------- 효과: 색종이 + 소리 ---------- */
-const fx = $('#fx'), fctx = fx.getContext('2d'); let parts = [], fxOn = false;
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  fx.width = innerWidth; fx.height = innerHeight;
-  const cols = ['#ffd23f', '#e4002b', '#ffffff', '#3fae62'];
-  for (let i = 0; i < 220; i++) parts.push({ x: Math.random() * fx.width, y: -20 - Math.random() * fx.height * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, c: cols[i % 4], w: 6 + Math.random() * 8, a: Math.random() * 6 });
-  if (!fxOn) { fxOn = true; requestAnimationFrame(tick); }
-}
-function tick() {
-  fctx.clearRect(0, 0, fx.width, fx.height);
-  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += .1; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.a); fctx.fillStyle = p.c; fctx.fillRect(-p.w / 2, -3, p.w, 6); fctx.restore(); });
-  parts = parts.filter(p => p.y < fx.height + 30);
-  if (parts.length) requestAnimationFrame(tick); else { fxOn = false; fctx.clearRect(0, 0, fx.width, fx.height); }
+  const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
 let actx = null, soundOn = LS.get('lv-sound') !== 'off', ctr = null;
 const AC = () => (actx = actx || new (window.AudioContext || window.webkitAudioContext)());
@@ -382,7 +377,7 @@ async function startHost(kind, cfg) {
 function stage(code, cfg) {
   const base = 'rooms/' + code;
   let st = null, votes = {}, unVotes = null, shown = [], revealedKey = '', timerIv = null, animRaf = 0, animating = false, winSet = [], unState = null, unPhone = null;
-  const off = () => { unState && unState(); unVotes && unVotes(); unPhone && unPhone(); clearInterval(timerIv); cancelAnimationFrame(animRaf); counterStop(); const r = $('#ranks'); if (r) r.remove(); };
+  const off = () => { removeEventListener('resize', onResize); unState && unState(); unVotes && unVotes(); unPhone && unPhone(); clearInterval(timerIv); cancelAnimationFrame(animRaf); counterStop(); const r = $('#ranks'); if (r) r.remove(); };
   const demo = B.mode === 'demo';
   const link = (cfg && /^https?:/.test(location.protocol)) ? location.origin + location.pathname + '?room=' + code + '&cfg=' + b64e(cfg) : '';
   app.innerHTML = `<div class="wrap stage" style="max-width:1400px"><div class="split ${demo ? 'demo' : ''}"><div class="stage" id="main">
@@ -413,7 +408,23 @@ function stage(code, cfg) {
     }
     paint();
   }
+  let fitKey = '';
+  function fitDigits() {
+    const b = $('#board'), box = b && b.querySelector('.cash'); if (!box) return;
+    const dg = box.querySelector('.dg'), w = box.querySelector('.w'), saved = dg.textContent;
+    const big = Math.max(10, ...counts()), sample = (st.money ? wonFmt(big * unitOf()) : big + '표').replace(/\d/g, '8');
+    const key = sample + '|' + box.clientWidth + '|' + st.money; if (key === fitKey) return; fitKey = key;
+    b.style.removeProperty('--dgfs'); dg.textContent = sample;
+    const avail = box.clientWidth - 12 - (st.money ? w.offsetWidth + 3 : 0);
+    let fs = parseFloat(getComputedStyle(dg).fontSize);
+    while (dg.offsetWidth > avail && fs > 9) { fs -= 1; b.style.setProperty('--dgfs', fs + 'px'); }
+    dg.textContent = saved;
+  }
+  const onResize = () => { fitKey = ''; if (st && $('#board')) paint(); };
+  addEventListener('resize', onResize);
+  try { document.fonts && document.fonts.ready.then(onResize); } catch (e) {}
   function paint(vals, counting) {
+    fitDigits();
     const n = vals || shown, target = counts(), max = Math.max(1, ...target), hide = !(st.phase === 'reveal' || (st.live && st.phase !== 'ready'));
     st.candidates.forEach((_, i) => {
       const v = n[i] || 0, w = st.phase === 'reveal' && !animating && winSet.includes(i);
